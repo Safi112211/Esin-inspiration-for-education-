@@ -183,7 +183,7 @@ export default function EsinChatbot() {
 
       setMessages(prev => [...prev, assistantMsg]);
     } catch (err: any) {
-      console.error("Chat error:", err);
+      console.warn("Chat notice:", err);
       const fallbackMsg: ChatMessage = {
         id: "err-" + Date.now(),
         role: "assistant",

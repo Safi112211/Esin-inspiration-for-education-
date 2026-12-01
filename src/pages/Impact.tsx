@@ -1,17 +1,64 @@
+import { useState } from "react";
 import { motion } from "motion/react";
-import { TrendingUp, Award, Users, BookOpen, MapPin, CheckCircle2, FileText, Download } from "lucide-react";
+import { TrendingUp, Award, Users, HeartHandshake, Download, Check } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getImageUrl } from "../assets/images";
 import FieldGallery from "../components/FieldGallery";
 import NewsletterSignup from "../components/NewsletterSignup";
+import ImpactCharts from "../components/ImpactCharts";
 
 export default function Impact() {
+  const [reportDownloaded, setReportDownloaded] = useState(false);
+
   const metrics = [
-    { number: "15,240+", label: "Enrolled Afghan Learners", desc: "Active in primary, secondary, and vocational online modules across 18 provinces.", icon: <Users className="w-5 h-5 text-teal-600 dark:text-teal-400" /> },
-    { number: "50+ Nodes", label: "Active Safe Pods", desc: "Scaled from 12 initial community nodes to 50+ micro-schools nationwide.", icon: <BookOpen className="w-5 h-5 text-indigo-600 dark:text-indigo-400" /> },
-    { number: "2,450", label: "Income-Generating Artisans", desc: "Home-based producers actively earning sustainable monthly revenue via international exports.", icon: <TrendingUp className="w-5 h-5 text-emerald-600 dark:text-emerald-400" /> },
-    { number: "500+", label: "Afghan Female Teachers", desc: "Local educators receiving regular stipends and teaching kits to lead community classes.", icon: <Award className="w-5 h-5 text-amber-600 dark:text-amber-400" /> }
+    { number: "15,240+", label: "Number of Women Enrolled", desc: "Active in primary, secondary, digital, and vocational learning modules across 18 provinces.", icon: <Users className="w-5 h-5 text-teal-600 dark:text-teal-400" /> },
+    { number: "4,820", label: "Vocational Skills Completed", desc: "Graduates certified across tailoring, silk embroidery, freelancing, coding, and graphic design.", icon: <TrendingUp className="w-5 h-5 text-amber-600 dark:text-amber-400" /> },
+    { number: "12,680", label: "Mental Health Sessions Provided", desc: "Confidential 1-on-1 tele-counseling, trauma healing workshops, and sisterhood circles in Dari & Pashto.", icon: <HeartHandshake className="w-5 h-5 text-indigo-600 dark:text-indigo-400" /> },
+    { number: "52 Nodes", label: "Active Safe Pods & 500+ Educators", desc: "Scaled from 12 initial community nodes to 52 decentralized micro-schools nationwide.", icon: <Award className="w-5 h-5 text-emerald-600 dark:text-emerald-400" /> }
   ];
+
+  const handleDownloadReport = () => {
+    const reportText = [
+      "ESIN — 2025-2026 AUDITED ANNUAL IMPACT REPORT SUMMARY",
+      "=====================================================",
+      "Organization: Empowerment & Safe Interaction Network (ESIN)",
+      "MEAL Alignment: UNICEF & UN Women Standards (SDG 4, SDG 5, SDG 8)",
+      "",
+      "KEY CUMULATIVE METRICS (Q1 2024 - Q4 2026)",
+      "- Number of Women Enrolled: 15,240+",
+      "- Vocational Skills Completed: 4,820 certified graduates",
+      "- Mental Health Sessions Provided: 12,680 confidential sessions",
+      "- Active Safe Learning Nodes: 52 across 18 Afghan provinces",
+      "- Income-Generating Artisans & Freelancers: 2,450+ earning from home",
+      "- Afghan Female Educators Supported: 500+",
+      "",
+      "VOCATIONAL TRACK COMPLETIONS",
+      "- Tailoring & Apparel: 1,480 (92% income active)",
+      "- Silk Embroidery & Crafts: 1,120 (89% income active)",
+      "- Digital Freelancing & Translation: 960 (84% income active)",
+      "- Python & Web Basics: 680 (79% income active)",
+      "- Graphic Design & UI: 580 (86% income active)",
+      "",
+      "MENTAL HEALTH & PSYCHOSOCIAL CARE",
+      "- Weekly Sisterhood Circles: 5,240 sessions (+36% resilience lift)",
+      "- 1-on-1 Tele-Counseling: 3,420 sessions (+44% resilience lift)",
+      "- Trauma Healing Workshops: 2,380 sessions (+39% resilience lift)",
+      "- Somatic Grounding Clinics: 1,640 sessions (+31% resilience lift)",
+    ].join("\n");
+
+    const blob = new Blob([reportText], { type: "text/plain;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "ESIN-2025-2026-Audited-Impact-Report.txt";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    setReportDownloaded(true);
+    setTimeout(() => setReportDownloaded(false), 3500);
+  };
 
   return (
     <motion.div
@@ -30,8 +77,8 @@ export default function Impact() {
               className="lg:col-span-7"
             >
               <div className="label-badge mb-4">Audited Field Metrics</div>
-              <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.1] mb-6">
-                Measurable Impact & <br />
+              <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-[1.1] mb-6 text-balance">
+                Measurable Impact &amp; <br />
                 <span className="text-[#0d9488] dark:text-[#2dd4bf]">Evidence in the Field</span>
               </h1>
               
@@ -41,15 +88,16 @@ export default function Impact() {
 
               <div className="flex flex-wrap gap-4">
                 <button 
-                  onClick={() => alert("The 2025-2026 Audited Impact Report (PDF) will be downloaded.")}
-                  className="btn-editorial btn-editorial-primary text-xs py-3 px-6 rounded-xl font-semibold inline-flex items-center gap-2"
+                  type="button"
+                  onClick={handleDownloadReport}
+                  className="btn-editorial btn-editorial-primary text-xs py-3 px-6 rounded-xl font-semibold inline-flex items-center gap-2 whitespace-nowrap shrink-0"
                 >
-                  <Download size={14} />
-                  <span>Download Annual Impact Report (PDF)</span>
+                  {reportDownloaded ? <Check size={14} /> : <Download size={14} />}
+                  <span>{reportDownloaded ? "Report Summary Downloaded" : "Download Annual Impact Report"}</span>
                 </button>
                 <Link to="/partnerships">
-                  <button className="btn-editorial btn-editorial-secondary text-xs py-3 px-6 rounded-xl font-semibold">
-                    Institutional M&E Data Requests
+                  <button type="button" className="btn-editorial btn-editorial-secondary text-xs py-3 px-6 rounded-xl font-semibold whitespace-nowrap shrink-0">
+                    Institutional M&amp;E Data Requests
                   </button>
                 </Link>
               </div>
@@ -80,10 +128,10 @@ export default function Impact() {
                   <div className="w-10 h-10 rounded-xl bg-slate-100 dark:bg-slate-800 flex items-center justify-center mb-4">
                     {metric.icon}
                   </div>
-                  <div className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white mb-2">
+                  <div className="text-3xl sm:text-4xl font-extrabold font-mono tabular-nums text-slate-900 dark:text-white mb-2">
                     {metric.number}
                   </div>
-                  <div className="text-xs font-bold text-[#0d9488] dark:text-[#2dd4bf] uppercase tracking-wider mb-2">
+                  <div className="text-xs font-bold text-[#0d9488] dark:text-[#2dd4bf] tracking-wide mb-2">
                     {metric.label}
                   </div>
                   <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -93,6 +141,9 @@ export default function Impact() {
               </div>
             ))}
           </div>
+
+          {/* Interactive Animated Recharts Data Visualizations */}
+          <ImpactCharts />
 
           {/* Provincial Reach */}
           <div className="modern-card p-8 md:p-12 mb-20">

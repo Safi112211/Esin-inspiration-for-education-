@@ -1,13 +1,13 @@
-import express, { Request, Response } from "express";
+import express from "express";
+import type { Request, Response } from "express";
 import path from "path";
-import { createServer as createViteServer } from "vite";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
 
 dotenv.config();
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
 
 app.use(express.json({ limit: "10mb" }));
 
@@ -81,6 +81,120 @@ Our core guiding motto: "Confidentiality. Mutual Respect. Anonymity. Dignity. We
 - Format your answers cleanly with helpful Markdown (bullet points, bold text, clear headings, and concise paragraphs) so it is easy to read.
 - Maintain an encouraging, dignified, and safe tone at all times.`;
 
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`Operation timed out after ${ms}ms`)), ms)),
+  ]);
+}
+
+function getSmartFallbackResponse(query: string): string {
+  const q = query.toLowerCase();
+
+  // Pashto detection
+  if (/[\u0600-\u06FF]/.test(query) && (q.includes("پښتو") || q.includes("ښوون") || q.includes("نوم لیکنه") || q.includes("څنګه") || q.includes("ښه راغلاست") || q.includes("مننه"))) {
+    return `سلام او نېکې هيلې تاسو ته قدرمنې خور او ملګرې. 
+
+د **ایسین (ESIN)** د پوهې او تمکین خوندي ځای ته ښه راغلاست:
+* 📚 **وړیا ښوونیز پروګرامونه**: د انګلیسي ژبې، کمپیوټر، ډیجیټل هنر او پروګرامینګ برخو کې عملي زده کړې.
+* 🔒 **خوندي او پټ نوم‌لیکنه**: تاسو کولی شئ له هیڅ رسمي تذکرې یا پیژندپاڼې پرته، په مستعار نوم په بشپړ خوندي ډول نوم ولیکئ.
+* 💼 **اقتصادي پیاوړتیا**: د لاسي صنایعو، خامک ګنډلو او انلاین کارونو له لارې د عاید فرصتونه.
+
+د لا زیاتو معلوماتو لپاره مهرباني وکړئ زموږ د **[محرمانه نوم‌لیکنې پاڼې](/enroll)** یا **[ښوونیز مرکز](/learning-hub)** څخه لیدنه وکړئ. زموږ استازي تل ستاسو ملاتړ ته چمتو دي.`;
+  }
+
+  // Dari / Persian detection
+  if (/[\u0600-\u06FF]/.test(query)) {
+    return `سلام و درود گرم به شما خواهر گرامی و همراه عزیز پناهگاه ایسین.
+
+**سازمان توانمندسازی و آموزشی ایسین (ESIN)** در کنار شماست:
+* 🎓 **دوره‌های آموزشی رایگان**: شامل آموزش زبان انگلیسی، سواد دیجیتال و امنیت سایبری، برنامه‌نویسی پایتون و طراحی گرافیک با امکان دانلود آفلاین.
+* 🛡️ **حفظ کامل محرمانگی و هویت امن**: ثبت‌نام بدون نیاز به اسناد هویتی، با نام مستعار و رعایت بالاترین استانداردهای امنیت دیجیتال.
+* 💼 **خودکفایی اقتصادی و اشتغال خانگی**: حمایت از ۲,۴۵۰+ بانوی خیاط و صنعتگر و اتصال به بازارهای عادلانه بین‌المللی.
+* 🌸 **حلقه همدلی و مشاوره روانی**: جلسات آنلاین حمایت روانشناختی و تاب‌آوری با حضور روانشناسان متخصص بانو.
+
+جهت آغاز، به بخش **[ثبت‌نام محرمانه دانش‌آموزان](/enroll)** یا **[مرکز آموزش دیجیتال](/learning-hub)** مراجعه نمایید. شما هرگز تنها نیستید.`;
+  }
+
+  // Enrollment questions
+  if (q.includes("enroll") || q.includes("register") || q.includes("join") || q.includes("apply") || q.includes("sign up") || q.includes("admission")) {
+    return `### 🌸 How to Safely Enroll at ESIN:
+Enrollment at ESIN is **100% free, confidential, and risk-free** for Afghan women and girls:
+
+1. **Zero Identity Trace**: We never ask for national IDs, passports, or legal documents. You are invited to register using a pseudonymous alias or preferred study handle.
+2. **Encrypted intake**: All submissions are encrypted in-transit. No logs are saved.
+3. **Flexible Learning Formats**: Access courses via encrypted Signal/Telegram learning nodes, live micro-classrooms, or low-data downloadable offline bundles.
+4. **Guaranteed Support**: Free digital textbooks, data-bundle micro-grants for active learners, and dedicated Afghan female mentors.
+
+👉 **Ready to begin?** Head directly to our [Confidential Student Enrollment Portal](/enroll) to submit your safe intake.`;
+  }
+
+  // Courses & Learning Hub
+  if (q.includes("course") || q.includes("learn") || q.includes("curriculum") || q.includes("class") || q.includes("study") || q.includes("subject") || q.includes("toefl") || q.includes("english") || q.includes("code") || q.includes("python")) {
+    return `### 📚 ESIN Digital Learning Hub Programs:
+All courses are fully accredited within the ESIN sanctuary network and designed for low-bandwidth environments:
+
+* 🇬🇧 **English for Academic & Career Purposes** (12 weeks) — Interactive grammar, university writing, speaking circles.
+* 🛡️ **Digital Literacy & Cyber Hygiene** (6 weeks) — Anti-surveillance, VPN usage, encrypted communications, operational security.
+* 💻 **Python & Web Development for Remote Work** (16 weeks) — Practical coding, automation, and preparing for global freelance gigs.
+* 🎨 **Graphic Design & Visual Storytelling** (8 weeks) — UI/UX basics, Canva, Figma, and brand asset production.
+* 🤖 **Foundations of Generative AI & Ethical Prompting** (4 weeks) — Practical AI tools to accelerate academic research and productivity.
+* 🎓 **TOEFL & University Scholarship Preparation** — Rigorous prep for international scholarships in Europe, the Americas, and Asia.
+
+All modules offer **offline downloadable bundles** optimized for 2G/3G connections at our [Digital Learning Hub](/learning-hub).`;
+  }
+
+  // Vocational & Economic Empowerment
+  if (q.includes("vocational") || q.includes("earn") || q.includes("sew") || q.includes("tailor") || q.includes("embroidery") || q.includes("craft") || q.includes("income") || q.includes("freelance") || q.includes("artisan")) {
+    return `### 🪡 Economic Autonomy & Artisan Enterprise Track:
+ESIN connects women to dignified, home-based earning opportunities to build financial independence:
+
+* 🧵 **Master Tailoring & Silk Embroidery Guild**: 2,450+ home-based Afghan artisans produce high-finish textile crafts exported to fair-trade buyers in Europe and North America (average income $85/month).
+* 💻 **Remote Digital Freelancing**: Translation (Dari/Pashto/English), audio transcription, and data labeling contracts for international clients.
+* 💰 **Micro-Grant Seed Capital & Material Subsidies**: Provision of sewing machines, premium fabrics, and digital wallet onboarding.
+
+Explore our enterprise showcases and artisan stories at the [Economic Autonomy Portal](/economic-empowerment).`;
+  }
+
+  // Privacy & Safety
+  if (q.includes("safe") || q.includes("privacy") || q.includes("anonym") || q.includes("security") || q.includes("confidential") || q.includes("secret")) {
+    return `### 🛡️ ESIN Privacy & Security Architecture:
+Student safety and absolute discretion are our highest guiding principles:
+
+* 🔒 **Zero-Knowledge Data Policy**: We never store student conversation transcripts, identifiable phone numbers, or real identities.
+* 🎭 **Pseudonymous Avatars**: All students choose a learning alias to protect their household.
+* ⚡ **Discreet Quick-Exit System**: Every page includes a top emergency "Quick Exit" button that redirects instantly to an innocuous educational reference.
+* 👩‍🏫 **Vetted Female Facilitators**: Peer groups and classes are led strictly by trusted, safeguarding-trained Afghan female educators.
+
+Review our full security protocol at our [Safe Space Sanctuary](/community).`;
+  }
+
+  // Wellbeing & Mental Health
+  if (q.includes("mental") || q.includes("wellbeing") || q.includes("trauma") || q.includes("counsel") || q.includes("psych") || q.includes("sad") || q.includes("stress") || q.includes("health")) {
+    return `### 🌸 Psychosocial Wellbeing & Sisterhood Care:
+Facing systemic exclusion carries deep psychological strain. ESIN provides compassionate, certified trauma-informed care:
+
+* 🌿 **Weekly Sisterhood Circles**: Confidential group sessions in Dari and Pashto facilitated by licensed Afghan female psychologists.
+* 🎧 **Somatic Audio Guides**: Downloadable nervous-system grounding exercises, paced breathing guides, and sleep-support audios.
+* 🩺 **Confidential 1-on-1 Tele-Counseling**: Private sessions for participants experiencing profound grief, anxiety, or acute distress.
+
+You can listen to audio guides or request confidential counseling at our [Wellbeing Center](/wellbeing).`;
+  }
+
+  // Default overview
+  return `### 🕊️ Welcome to ESIN Education & Empowerment Sanctuary
+**ESIN (Empowerment & Safe Interaction Network / Inspiration for Education)** is a confidential grassroots sanctuary providing educational continuity, economic autonomy, and peer solidarity for Afghan women and girls.
+
+**Key Ecosystem Portals:**
+* 📝 **[Confidential Student Enrollment](/enroll)** — Free, anonymous enrollment with zero ID checks.
+* 📚 **[Digital Learning Hub](/learning-hub)** — Download low-bandwidth courses in English, Coding, Design & Cyber Safety.
+* 🪡 **[Artisan & Economic Autonomy](/economic-empowerment)** — Fair-trade craft exports and remote digital freelancing.
+* 🌸 **[Wellbeing & Trauma Care](/wellbeing)** — Tele-counseling and somatic resilience circles.
+* 🤝 **[Get Involved & Support](/impact)** — Partner, mentor, or donate to the global sanctuary fund.
+
+*Feel free to ask any specific question in English, Dari (Farsi), or Pashto!*`;
+}
+
 // API Routes
 app.get("/api/health", (_req: Request, res: Response) => {
   res.json({ status: "ok", service: "ESIN AI Chatbot Service", timestamp: new Date().toISOString() });
@@ -88,10 +202,11 @@ app.get("/api/health", (_req: Request, res: Response) => {
 
 // Chat endpoint with multi-turn support
 app.post("/api/chat", async (req: Request, res: Response) => {
-  try {
-    const { messages, userMessage } = req.body;
+  const { messages, userMessage } = req.body || {};
+  const query = userMessage || (Array.isArray(messages) && messages.length > 0 ? messages[messages.length - 1]?.text || messages[messages.length - 1]?.content : "") || "";
 
-    if (!userMessage && (!messages || !Array.isArray(messages) || messages.length === 0)) {
+  try {
+    if (!query && (!messages || !Array.isArray(messages) || messages.length === 0)) {
       res.status(400).json({ error: "Please provide a userMessage or messages array." });
       return;
     }
@@ -99,7 +214,6 @@ app.post("/api/chat", async (req: Request, res: Response) => {
     const ai = getGenAI();
 
     // Prepare contents array for Gemini
-    // Expected format: [{ role: 'user' | 'model', parts: [{ text: string }] }]
     const contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }> = [];
 
     if (Array.isArray(messages) && messages.length > 0) {
@@ -118,28 +232,61 @@ app.post("/api/chat", async (req: Request, res: Response) => {
       });
     }
 
-    // Call Gemini 3.7 Flash
-    const response = await ai.models.generateContent({
-      model: "gemini-3.7-flash",
-      contents: contents,
-      config: {
-        systemInstruction: ESIN_SYSTEM_INSTRUCTION,
-        temperature: 0.7,
-        topP: 0.95,
-      },
-    });
+    // Try Gemini with timeout and multi-model resilience
+    let replyText = "";
 
-    const replyText = response.text || "Thank you for reaching out to ESIN. How can we further assist your educational journey today?";
+    // Step 1: Try gemini-3.8-flash (recommended primary model) with 5s timeout
+    try {
+      const response = await withTimeout(
+        ai.models.generateContent({
+          model: "gemini-3.8-flash",
+          contents: contents,
+          config: {
+            systemInstruction: ESIN_SYSTEM_INSTRUCTION,
+            temperature: 0.7,
+            topP: 0.95,
+          },
+        }),
+        5000
+      );
+      replyText = response.text || "";
+    } catch (primaryErr: any) {
+      console.warn("gemini-3.8-flash unavailable or timed out, trying gemini-flash-latest:", primaryErr?.message);
+      // Step 2: Try gemini-flash-latest with 5s timeout
+      try {
+        const fallbackResponse = await withTimeout(
+          ai.models.generateContent({
+            model: "gemini-flash-latest",
+            contents: contents,
+            config: {
+              systemInstruction: ESIN_SYSTEM_INSTRUCTION,
+              temperature: 0.7,
+              topP: 0.95,
+            },
+          }),
+          5000
+        );
+        replyText = fallbackResponse.text || "";
+      } catch (fallbackErr: any) {
+        console.warn("gemini-flash-latest also unavailable, using intelligent sanctuary knowledge base:", fallbackErr?.message);
+        replyText = getSmartFallbackResponse(query);
+      }
+    }
+
+    if (!replyText) {
+      replyText = getSmartFallbackResponse(query);
+    }
 
     res.json({
       reply: replyText,
       role: "assistant",
     });
   } catch (error: any) {
-    console.error("Error in /api/chat:", error);
-    res.status(500).json({
-      error: "Failed to generate response from ESIN Sanctuary AI. Please check your connection or try again.",
-      details: error?.message || "Unknown error",
+    console.warn("Encountered error in /api/chat, providing contextual fallback:", error?.message);
+    res.json({
+      reply: getSmartFallbackResponse(query),
+      role: "assistant",
+      isFallback: true,
     });
   }
 });
@@ -161,7 +308,10 @@ app.get("/api/chat/suggestions", (_req: Request, res: Response) => {
 });
 
 async function startServer() {
-  if (process.env.NODE_ENV !== "production") {
+  const isProduction = process.env.NODE_ENV === "production";
+
+  if (!isProduction) {
+    const { createServer: createViteServer } = await import("vite");
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: "spa",

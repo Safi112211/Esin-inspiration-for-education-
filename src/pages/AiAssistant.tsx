@@ -150,7 +150,7 @@ Whether you are a **student who wants to study for free**, a **parent**, an **ar
 
       setMessages(prev => [...prev, replyMsg]);
     } catch (err: any) {
-      console.error(err);
+      console.warn("Chat notice:", err);
       const errorMsg: Message = {
         id: "err-" + Date.now(),
         role: "assistant",
